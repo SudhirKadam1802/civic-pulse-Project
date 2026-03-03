@@ -31,7 +31,7 @@ Civic Pulse is a citizen feedback and complaint management platform aimed at bri
 
 | Frontend           | Backend              | Database | Auth & Security    | AI/ML             |
 | ------------------ | -------------------- | -------- | ------------------ | ----------------- |
-| React + TypeScript | Node.js + Express.js | MongoDB  | JWT Authentication | Sentiment Library |
+| React + JavaScript | Node.js + Express.js | MongoDB  | JWT Authentication | Sentiment Library |
 
 ---
 
@@ -105,7 +105,7 @@ PORT=5000
 
 ```
 civic-pulse/
-├── client/            # React + TypeScript frontend
+├── client/            # React + JavaScript frontend
 │   └── ...
 ├── server/            # Node + Express backend
 │   └── ...
