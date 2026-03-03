@@ -15,7 +15,8 @@ exports.signup = async (req, res) => {
     const user = await User.create({ name, email, role, password: hashedPassword });
 
     // Generate token after user is created
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1d" });
+    const secret = process.env.JWT_SECRET || 'dev_jwt_secret';
+    const token = jwt.sign({ id: user._id }, secret, { expiresIn: "1d" });
 
     res.status(201).json({
       token: token,
@@ -48,7 +49,8 @@ exports.login = async (req, res) => {
       return res.status(401).json({ message: "Invalid credentials" });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "1d" });
+    const secret = process.env.JWT_SECRET || 'dev_jwt_secret';
+    const token = jwt.sign({ id: user._id }, secret, { expiresIn: "1d" });
 
     res.json({
       token: token,
@@ -72,7 +74,8 @@ exports.getMe = async (req, res) => {
       return res.status(401).json({ message: "Unauthorized: No token provided" });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const secret = process.env.JWT_SECRET || 'dev_jwt_secret';
+    const decoded = jwt.verify(token, secret);
 
     const user = await User.findById(decoded.id).select("-password");
 

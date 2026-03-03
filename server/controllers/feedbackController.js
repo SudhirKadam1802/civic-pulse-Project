@@ -20,7 +20,8 @@ exports.submitFeedback = async (req, res) => {
 
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const secret = process.env.JWT_SECRET || 'dev_jwt_secret';
+      decoded = jwt.verify(token, secret);
     } catch (err) {
       return res.status(401).json({ message: "Invalid or expired token" });
     }
@@ -30,10 +31,11 @@ exports.submitFeedback = async (req, res) => {
     // Analyze sentiment
     const sentimentResult = sentimentAnalyzer.analyze(message);
     const sentimentScore = sentimentResult.score;
+    // Treat any positive score as positive and any negative score as negative
+    // (0 is neutral). This is more intuitive than the previous ±1 threshold.
     let sentimentLabel = "neutral";
-
-    if (sentimentScore > 1) sentimentLabel = "positive";
-    else if (sentimentScore < -1) sentimentLabel = "negative";
+    if (sentimentScore > 0) sentimentLabel = "positive";
+    else if (sentimentScore < 0) sentimentLabel = "negative";
 
     // Store feedback
     const feedback = await Feedback.create({
@@ -63,12 +65,16 @@ exports.getAllFeedbacks = async (req, res) => {
 
     const departments = new Set(feedbacks.map(item => item.department)).size;
 
-    const averageSentiment =
-      totalFeedback > 0
-        ? Math.round(
-          (feedbacks.reduce((sum, item) => sum + item.sentimentScore, 0) / totalFeedback) * 100
-        )
-        : 0;
+    // Compute an average sentiment normalized to -100..100.
+    // Sentiment scores from the `sentiment` library can be outside [-1,1],
+    // so we normalize by the maximum absolute score present to keep the
+    // reported average in a consistent percentage range.
+    let averageSentiment = 0;
+    if (totalFeedback > 0) {
+      const sum = feedbacks.reduce((s, item) => s + item.sentimentScore, 0);
+      const maxAbs = Math.max(...feedbacks.map((f) => Math.abs(f.sentimentScore)), 1);
+      averageSentiment = Math.round((sum / totalFeedback / maxAbs) * 100);
+    }
 
     const activeComplaints = feedbacks.filter(item => item.sentiment === "negative").length;
 
@@ -101,7 +107,8 @@ exports.getUserFeedbacks = async (req, res) => {
     // Verify and decode token
     let decoded;
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const secret = process.env.JWT_SECRET || 'dev_jwt_secret';
+      decoded = jwt.verify(token, secret);
     } catch (err) {
       return res.status(401).json({ error: "Invalid or expired token" });
     }

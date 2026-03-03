@@ -9,10 +9,10 @@ app.use(express.json());
 dotenv.config();
 
 const db = process.env.MONGO_URI || "mongodb://localhost:27017/civic-pulse";
-mongoose.connect(db, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-}).then(() => console.log("MongoDB connected"));
+mongoose
+  .connect(db)
+  .then(() => console.log("MongoDB connected"))
+  .catch((err) => console.error("MongoDB connection error:", err));
 
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/feedback", require("./routes/feedbackRoutes")); 
